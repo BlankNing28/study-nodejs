@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>简单 Axios GET / POST / DELETE</title>
+  <!-- 从 CDN 引入 Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .input-group {
+      margin: 15px 0;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      box-sizing: border-box;
+    }
+    button {
+      padding: 10px 20px;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-get {
+      background-color: #007bff;
+      color: white;
+    }
+    .btn-post {
+      background-color: #28a745;
+      color: white;
+    }
+    .btn-delete {
+      background-color: #dc3545;
+      color: white;
+    }
+    #message {
+      margin-top: 20px;
+      padding: 10px;
+      border-radius: 4px;
+      display: none;
+    }
+    .success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+  </style>
+</head>
+<body>
+
+  <h2> Axios 请求测试（GET / POST / DELETE）</h2>
+
+  <div class="input-group">
+    <label for="postData">POST 数据（文本）:</label>
+    <input type="text" id="postData" placeholder="请输入要发送的内容" value="Hello from frontend!" />
+  </div>
+
+  <div class="input-group">
+    <label for="deleteId">DELETE 资源 ID（可选）:</label>
+    <input type="text" id="deleteId" placeholder="例如: 123" value="123" />
+  </div>
+
+  <button class="btn-get" onclick="sendGet()">GET 请求</button>
+  <button class="btn-post" onclick="sendPost()">POST 请求</button>
+  <button class="btn-delete" onclick="sendDelete()">DELETE 请求</button>
+  <button class="btn-jsonp" onclick="sendjsonP()">jsonP请求</button>
+
+  <div id="message"></div>
+
+  <script>
+    // 目标地址（默认端口 80）
+    const BASE_URL = 'http://127.0.0.1';
+
+    function showMessage(text, isError = false) {
+      const el = document.getElementById('message');
+      el.textContent = text;
+      el.className = isError ? 'error' : 'success';
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 5000);
+    }
+
+    async function sendGet() {
+      try {
+        const res = await axios.get(`${BASE_URL}/api/get1`);
+        showMessage(`✅ GET 成功: ${JSON.stringify(res.data)}`);
+      } catch (err) {
+        console.error('GET 错误:', err);
+        const msg = err.code === 'ERR_NETWORK'
+          ? '无法连接到后端（请确保服务已启动）'
+          : err.response?.data?.message || '请求失败';
+        showMessage(`❌ GET 失败: ${msg}`, true);
+      }
+    }
+
+    async function sendPost() {
+      const input = document.getElementById('postData').value.trim();
+      if (!input) {
+        showMessage('⚠️ 请输入内容！', true);
+        return;
+      }
+
+      try {
+        const res = await axios.post(`${BASE_URL}/api/post1`, {
+          message: input,
+          timestamp: Date.now()
+        });
+        showMessage(`✅ POST 成功: ${JSON.stringify(res.data)}`);
+      } catch (err) {
+        console.error('POST 错误:', err);
+        const msg = err.code === 'ERR_NETWORK'
+          ? '无法连接到后端（请确保服务已启动）'
+          : err.response?.data?.message || '上传失败';
+        showMessage(`❌ POST 失败: ${msg}`, true);
+      }
+    }
+
+    // 新增：DELETE 请求
+    async function sendDelete() {
+      const id = document.getElementById('deleteId').value.trim();
+      let url = `${BASE_URL}/api/delete1`;
+      
+      // 推荐方式：通过 URL 参数传 ID
+      if (id) {
+        url += `?id=${encodeURIComponent(id)}`;
+      }
+
+      try {
+        // 方式1：不带 body（推荐）
+        const res = await axios.delete(url);
+
+        // 方式2：如果后端支持带 body（不推荐，兼容性差）
+        // const res = await axios.delete(url, {
+        //   data: { id: id } // 注意：DELETE 的 body 要放在 config.data 里
+        // });
+
+        showMessage(`✅ DELETE 成功: ${JSON.stringify(res.data)}`);
+      } catch (err) {
+        console.error('DELETE 错误:', err);
+        const msg = err.code === 'ERR_NETWORK'
+          ? '无法连接到后端（请确保服务已启动）'
+          : err.response?.data?.message || '删除失败';
+        showMessage(`❌ DELETE 失败: ${msg}`, true);
+      }
+    }
+
+    async function sendjsonP() { 
+      $.ajax({
+      url: 'http://127.0.0.1/api/jsonp',
+      dataType: 'jsonp', // 👈 关键：告诉 jQuery 使用 JSONP
+      data: {
+        id: 123,
+        name: 'test'
+      },
+      success: function(data) {
+        console.log('JSONP 成功:', data);
+      },
+      error: function() {
+        console.error('JSONP 失败');
+      }
+    });
+    }
+   
+  </script>
+</body>
+</html>
