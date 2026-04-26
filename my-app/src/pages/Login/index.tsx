@@ -1,50 +1,67 @@
 // src/pages/Login/index.tsx
 import React, { useState } from 'react';
-import { Form, Input, Button, Card, message } from 'antd';
-import { UserOutlined, LockOutlined } from '@ant-design/icons';
-// 1. 直接从 'umi' 导入 history 对象
+import { Form, Input, Button, Card, message, Drawer } from 'antd'; // 1. 引入 Drawer
+import { UserOutlined, LockOutlined, RightOutlined } from '@ant-design/icons';
 import { history, request } from 'umi';
 
 const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false); // 2. 控制抽屉显示的状态
+  const [regLoading, setRegLoading] = useState(false); // 注册按钮的加载状态
 
-   const onFinish = async (values: any) => {
+  // 登录逻辑
+  const onFinish = async (values: any) => {
     setLoading(true);
+    
     try {
-      // 2. 发送 POST 请求到 /api/login
-      // 注意：这里假设后端返回的数据结构是 { code: 200, msg: '...', data: ... }
-      // 请根据你的实际后端接口调整字段名（如 code 可能是 status 或 success）
       const response = await request('/api/login', {
         method: 'POST',
         data: values,
       });
-      console.log(response, 'responseresponseresponse')
-      // 3. 判断登录是否成功
-      // 这里的判断逻辑取决于你的后端定义，常见的是 response.code === 200 或 response.status === 0
+      
       if (response.success) {
-        message.success(response.msg || '登录成功！');
-        
-        // 4. 存储 Token (假设后端返回在 response.data.token 或 response.token)
-        // 请根据实际返回结构调整
-        // const token = response.data?.token || response.token;
-        // if (token) {
-        //     localStorage.setItem('token', token);
-        // }
-
-        // 5. 跳转到 home 页面
+        message.success(response.message || '登录成功！');
+        if(response.token){
+          localStorage.setItem('accessToken', response.token)
+        }
         history.push('/home');
       } else {
-        // 接口请求成功但业务逻辑失败（如密码错误）
-        message.error(response.msg || '登录失败，请检查用户名和密码');
+        message.error(response.message || '登录失败，请检查用户名和密码');
       }
 
     } catch (error) {
-      // 6. 处理网络错误或服务器异常
       console.error('登录错误:', error);
-      // 如果 request 拦截器没有统一处理错误提示，可以在这里手动提示
       message.error('网络异常或服务器错误');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // 3. 注册逻辑
+  const onRegisterFinish = async (values: any) => {
+    setRegLoading(true);
+    console.log(values)
+    try {
+      const response = await request('/api/regUser', {
+        method: 'POST',
+        data: {
+          username: values.username,
+          password: values.password
+        },
+      });
+
+      if (response.success) {
+        message.success(response.message || '注册成功！请登录');
+        setOpen(false); // 注册成功后关闭抽屉
+        // 可选：注册成功后自动填充登录表单或直接跳转，这里选择关闭抽屉让用户手动登录
+      } else {
+        message.error(response.message || '注册失败');
+      }
+    } catch (error) {
+      console.error('注册错误:', error);
+      message.error('网络异常或服务器错误');
+    } finally {
+      setRegLoading(false);
     }
   };
 
@@ -90,8 +107,73 @@ const Login: React.FC = () => {
               登录
             </Button>
           </Form.Item>
+          
+          {/* 4. 添加注册链接 */}
+          <div style={{ textAlign: 'center' }}>
+            <a onClick={() => setOpen(true)} style={{ color: '#1890ff' }}>
+              还没有账号？点击注册
+            </a>
+          </div>
         </Form>
       </Card>
+
+      {/* 5. 注册抽屉组件 */}
+      <Drawer
+        title="用户注册"
+        placement="right"
+        onClose={() => setOpen(false)}
+        open={open}
+        width={400}
+      >
+        <Form
+          name="register"
+          layout="vertical"
+          onFinish={onRegisterFinish}
+        >
+          <Form.Item
+            name="username"
+            label="用户名"
+          >
+            <Input prefix={<UserOutlined />} placeholder="请设置用户名" />
+          </Form.Item>
+
+          <Form.Item
+            name="password"
+            label="密码"
+          >
+            <Input.Password prefix={<LockOutlined />} placeholder="请设置密码" />
+          </Form.Item>
+
+          <Form.Item
+            name="confirmPassword"
+            label="确认密码"
+            dependencies={['password']}
+            rules={[
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('password') === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error('两次输入的密码不一致!'));
+                },
+              }),
+            ]}
+          >
+            <Input.Password prefix={<LockOutlined />} placeholder="再次输入密码" />
+          </Form.Item>
+
+          <Form.Item>
+            <Button 
+              type="primary" 
+              htmlType="submit" 
+              loading={regLoading}
+              block
+            >
+              立即注册
+            </Button>
+          </Form.Item>
+        </Form>
+      </Drawer>
     </div>
   );
 };

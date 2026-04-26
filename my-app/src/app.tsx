@@ -5,15 +5,18 @@ import RightContent from '@/components/RightContent';
 
 // 1. 定义获取用户信息的函数（通常在 services/user.ts 中）
 const fetchUserInfo = async () => {
+  const token = localStorage.getItem('accessToken');
+  console.log(token)
   try {
-    // 2. 使用 request 方法，路径改为 /api/userinfo
-    // request 方法会自动处理 baseURL 和拦截器，通常不需要手动传 headers
-    const data = await request('/api/userinfo');
-    console.log(data, '---')
-    return data; // 直接返回数据
+    const data = await request('/admin/userinfo', {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    return data;
   } catch (error) {
     console.error('获取用户信息失败', error);
-    throw error; // 抛出错误，让外部捕获处理
+    throw error; 
   }
 };
 // 2. 运行时 Layout 配置 (注意：这里使用 rightRender)
@@ -21,7 +24,7 @@ export const layout = () => {
   return {
     // 渲染右上角内容
     rightContentRender: () => <RightContent />,
-    
+
     // 其他布局配置...
     title: '我的系统',
   };
