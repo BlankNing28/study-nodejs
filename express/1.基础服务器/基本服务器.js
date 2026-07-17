@@ -1,7 +1,10 @@
 const express = require('express')
+const cors = require('cors') // 引入 cors
 
 // 创建web服务器
 const app = express()
+app.use(cors()) 
+app.use(express.json()) 
 
 app.get('/user', (req, res) => {
     res.send({age: 18, name: '张三'})
